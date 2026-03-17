@@ -1,0 +1,159 @@
+@model List<FurnitureOrderingSystemCustomer.Models.Coupon>
+@{
+    ViewData["Title"] = "My Coupons";
+}
+
+<!-- Page Header -->
+<section class="page-header bg-light-beige py-4">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="display-5 fw-bold text-navy mb-3">
+                    <i class="fas fa-ticket-alt me-2"></i>My Coupons
+                </h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Home</a></li>
+                        <li class="breadcrumb-item active">Coupons</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Coupons Section -->
+<section class="py-5">
+    <div class="container">
+        @if (Model.Any())
+        {
+            <div class="row g-4">
+                @foreach (var coupon in Model)
+                {
+                    var daysLeft = (coupon.ExpiryDate - DateTime.Now).Days;
+                    var isExpiringSoon = daysLeft <= 7;
+                    
+                    <div class="col-lg-4 col-md-6">
+                        <div class="coupon-card h-100">
+                            <div class="coupon-header @(coupon.DiscountType == "Percentage" ? "bg-navy" : "bg-gold")">
+                                <div class="coupon-discount">
+                                    @if (coupon.DiscountType == "Percentage")
+                                    {
+                                        <span class="discount-value">@coupon.DiscountValue%</span>
+                                        <span class="discount-label">OFF</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="discount-value">₹@coupon.DiscountValue.ToString("N0")</span>
+                                        <span class="discount-label">OFF</span>
+                                    }
+                                </div>
+                                @if (isExpiringSoon)
+                                {
+                                    <span class="badge bg-danger position-absolute top-0 end-0 m-2">
+                                        <i class="fas fa-clock me-1"></i>Expiring Soon
+                                    </span>
+                                }
+                            </div>
+                            <div class="coupon-body">
+                                <h5 class="coupon-title text-navy">@coupon.Description</h5>
+                                
+                                <div class="coupon-code-section">
+                                    <div class="coupon-code" id="code-@coupon.Id">
+                                        @coupon.Code
+                                    </div>
+                                    <button class="btn btn-outline-navy btn-sm copy-btn" 
+                                            onclick="copyCouponCode('@coupon.Code', this)">
+                                        <i class="fas fa-copy me-1"></i>Copy
+                                    </button>
+                                </div>
+
+                                <div class="coupon-details mt-3">
+                                    @if (coupon.MinOrderAmount > 0)
+                                    {
+                                        <div class="detail-item">
+                                            <i class="fas fa-shopping-cart text-gold me-2"></i>
+                                            <span>Min. Order: ₹@coupon.MinOrderAmount.ToString("N0")</span>
+                                        </div>
+                                    }
+                                    @if (coupon.MaxDiscount.HasValue)
+                                    {
+                                        <div class="detail-item">
+                                            <i class="fas fa-rupee-sign text-gold me-2"></i>
+                                            <span>Max Discount: ₹@coupon.MaxDiscount.Value.ToString("N0")</span>
+                                        </div>
+                                    }
+                                    <div class="detail-item">
+                                        <i class="fas fa-calendar-alt text-gold me-2"></i>
+                                        <span>Valid till: @coupon.ExpiryDate.ToString("MMM dd, yyyy")</span>
+                                    </div>
+                                    @if (coupon.UsageLimit > 0)
+                                    {
+                                        var remaining = coupon.UsageLimit - coupon.UsedCount;
+                                        <div class="detail-item">
+                                            <i class="fas fa-users text-gold me-2"></i>
+                                            <span>@remaining uses left</span>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                            <div class="coupon-footer">
+                                <a href="@Url.Action("Products", "Home")" class="btn btn-primary w-100">
+                                    <i class="fas fa-shopping-bag me-2"></i>Shop Now
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-ticket-alt fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">No Coupons Available</h4>
+                <p class="text-muted">Check back later for exciting discount offers!</p>
+                <a href="@Url.Action("Products", "Home")" class="btn btn-primary">
+                    <i class="fas fa-shopping-bag me-2"></i>Continue Shopping
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- How to Use Section -->
+<section class="py-4 bg-light-beige">
+    <div class="container">
+        <h4 class="text-navy text-center mb-4">How to Use Coupons?</h4>
+        <div class="row text-center">
+            <div class="col-md-3 mb-3">
+                <div class="step-icon">
+                    <i class="fas fa-copy fa-2x text-gold mb-2"></i>
+                </div>
+                <h6 class="text-navy">1. Copy Code</h6>
+                <small class="text-muted">Click the copy button to copy coupon code</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="step-icon">
+                    <i class="fas fa-shopping-cart fa-2x text-gold mb-2"></i>
+                </div>
+                <h6 class="text-navy">2. Add Products</h6>
+                <small class="text-muted">Add furniture items to your cart</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="step-icon">
+                    <i class="fas fa-paste fa-2x text-gold mb-2"></i>
+                </div>
+                <h6 class="text-navy">3. Apply Coupon</h6>
+                <small class="text-muted">Paste coupon code at checkout</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="step-icon">
+                    <i class="fas fa-smile fa-2x text-gold mb-2"></i>
+                </div>
+                <h6 class="text-navy">4. Enjoy Savings!</h6>
+                <small class="text-muted">Get instant discount on your order</small>
+            </div>
+        </div>
+    </div>
+</section>

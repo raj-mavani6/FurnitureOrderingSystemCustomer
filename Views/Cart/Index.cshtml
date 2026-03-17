@@ -1,0 +1,348 @@
+@model List<FurnitureOrderingSystemCustomer.Models.CartItem>
+@{
+    ViewData["Title"] = "Shopping Cart";
+    ViewData["Title"] = "Shopping Cart";
+    decimal totalAmount = Model.Sum(item => item.UnitPrice * item.Quantity);
+}
+
+<!-- Page Header -->
+<section class="page-header bg-light-beige py-4">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="display-5 fw-bold text-navy mb-3">Shopping Cart</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Home</a></li>
+                        <li class="breadcrumb-item active">Cart</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Cart Content -->
+<section class="py-5">
+    <div class="container">
+        @if (Model.Any())
+        {
+            <div class="row">
+                <!-- Cart Items -->
+                <div class="col-lg-8 mb-4">
+                    <div class="cart-items-card">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h4 class="text-navy mb-0">Cart Items (@Model.Count)</h4>
+                            <a href="@Url.Action("Products", "Home")" class="btn btn-outline-navy">
+                                <i class="fas fa-arrow-left me-2"></i>Continue Shopping
+                            </a>
+                        </div>
+
+                        <div class="cart-items">
+                            @foreach (var item in Model)
+                            {
+                                <div class="cart-item mb-4" data-item-id="@item.Id">
+                                    <div class="row align-items-center">
+                                        <!-- Product Image -->
+                                        <div class="col-md-3 mb-3">
+                                            <div class="product-image">
+                                                <img src="@item.Furniture.ImageUrl" alt="@item.Furniture.Name"
+                                                     class="img-fluid rounded-3">
+                                            </div>
+                                        </div>
+
+                                        <!-- Product Details -->
+                                        <div class="col-md-5 mb-3">
+                                            <div class="product-details">
+                                                <span class="badge bg-gold text-dark mb-2">@item.Furniture.Category.Name</span>
+                                                <h5 class="product-title text-navy">
+                                                    <a href="@Url.Action("ProductDetails", "Home", new { id = item.FurnitureId })"
+                                                       class="text-decoration-none">@item.Furniture.Name</a>
+                                                </h5>
+                                                <p class="text-muted small mb-2">@item.Furniture.Description</p>
+
+                                                <div class="product-specs">
+                                                    @if (!string.IsNullOrEmpty(item.Furniture.Color))
+                                                    {
+                                                        <small class="text-muted me-3">
+                                                            <i class="fas fa-palette me-1"></i>@item.Furniture.Color
+                                                        </small>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(item.Furniture.Material))
+                                                    {
+                                                        <small class="text-muted">
+                                                            <i class="fas fa-cube me-1"></i>@item.Furniture.Material
+                                                        </small>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Quantity Controls -->
+                                        <div class="col-md-2 mb-3">
+                                            <div class="quantity-section">
+                                                <label class="form-label small fw-semibold">Quantity</label>
+                                                <form method="post" action="@Url.Action("UpdateQuantity", "Cart")" class="quantity-form">
+                                                    <input type="hidden" name="cartItemId" value="@item.Id">
+                                                    <div class="quantity-controls d-flex">
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm quantity-btn"
+                                                                onclick="updateQuantity(@item.Id, @(item.Quantity - 1))">
+                                                            <i class="fas fa-minus"></i>
+                                                        </button>
+                                                        <input type="number" name="quantity" value="@item.Quantity"
+                                                               min="1" max="@item.Furniture.Stock"
+                                                               class="form-control form-control-sm text-center mx-1 quantity-input"
+                                                               style="width: 60px;" onchange="updateQuantity(@item.Id, this.value)">
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm quantity-btn"
+                                                                onclick="updateQuantity(@item.Id, @(item.Quantity + 1))">
+                                                            <i class="fas fa-plus"></i>
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                                <small class="text-muted">Stock: @item.Furniture.Stock</small>
+                                            </div>
+                                        </div>
+
+                                        <!-- Price & Actions -->
+                                        <div class="col-md-2 mb-3">
+                                            <div class="price-section text-end">
+                                                <div class="unit-price text-muted small">₹@item.UnitPrice.ToString("N0") each</div>
+                                                <div class="total-price fw-bold text-navy h5">₹@((item.UnitPrice * item.Quantity).ToString("N0"))</div>
+
+                                                <form method="post" action="@Url.Action("RemoveFromCart", "Cart")" class="mt-2">
+                                                    <input type="hidden" name="cartItemId" value="@item.Id">
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                            onclick="return confirm('Remove this item from cart?')">
+                                                        <i class="fas fa-trash me-1"></i>Remove
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    @if (item != Model.Last())
+                                    {
+                                        <hr class="my-4">
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Summary -->
+                <div class="col-lg-4">
+                    <div class="order-summary-card sticky-top">
+                        <h4 class="text-navy mb-4">Order Summary</h4>
+
+                        <div class="summary-details">
+                            <div class="summary-row d-flex justify-content-between mb-2">
+                                <span>Subtotal (@Model.Count items)</span>
+                                <span>₹@totalAmount.ToString("N0")</span>
+                            </div>
+
+                            <div class="summary-row d-flex justify-content-between mb-2">
+                                <span>Shipping</span>
+                                <span class="text-success">
+                                    @if (totalAmount >= 25000)
+                                    {
+                                        <span>Free</span>
+                                    }
+                                    else
+                                    {
+                                        <span>₹500</span>
+                                    }
+                                </span>
+                            </div>
+
+                            @if (totalAmount < 25000)
+                            {
+                                <div class="summary-row d-flex justify-content-between mb-2">
+                                    <small class="text-muted">Add ₹@((25000 - totalAmount).ToString("N0")) for free shipping</small>
+                                </div>
+                            }
+
+                            <hr>
+
+                            <div class="summary-row d-flex justify-content-between mb-4">
+                                <strong class="h5">Total</strong>
+                                <strong class="h5 text-navy">₹@((totalAmount + (totalAmount >= 25000 ? 0 : 500)).ToString("N0"))</strong>
+                            </div>
+                        </div>
+
+                        <div class="checkout-actions d-grid gap-2">
+                            <button class="btn btn-primary btn-lg" onclick="proceedToCheckout()">
+                                <i class="fas fa-credit-card me-2"></i>Proceed to Checkout
+                            </button>
+
+                            <button class="btn btn-outline-navy" onclick="saveForLater()">
+                                <i class="fas fa-heart me-2"></i>Save for Later
+                            </button>
+                        </div>
+
+                        <!-- Security Features -->
+                        <div class="security-features mt-4">
+                            <div class="feature-item d-flex align-items-center mb-2">
+                                <i class="fas fa-shield-alt text-success me-2"></i>
+                                <small>Secure SSL Encryption</small>
+                            </div>
+                            <div class="feature-item d-flex align-items-center mb-2">
+                                <i class="fas fa-undo text-success me-2"></i>
+                                <small>30-Day Return Policy</small>
+                            </div>
+                            <div class="feature-item d-flex align-items-center">
+                                <i class="fas fa-headset text-success me-2"></i>
+                                <small>24/7 Customer Support</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <!-- Empty Cart -->
+            <div class="empty-cart text-center py-5">
+                <div class="empty-cart-icon mb-4">
+                    <i class="fas fa-shopping-cart fa-5x text-muted"></i>
+                </div>
+                <h3 class="text-navy mb-3">Your cart is empty</h3>
+                <p class="text-muted mb-4">Looks like you haven't added any items to your cart yet.</p>
+                <a href="@Url.Action("Products", "Home")" class="btn btn-primary btn-lg">
+                    <i class="fas fa-shopping-bag me-2"></i>Start Shopping
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Recommended Products -->
+@if (Model.Any())
+{
+    <section class="py-5 bg-light-beige">
+        <div class="container">
+            <h3 class="text-navy mb-4 text-center">You Might Also Like</h3>
+            <div class="row g-4">
+                <!-- This would typically show recommended products -->
+                <div class="col-12 text-center">
+                    <a href="@Url.Action("Products", "Home")" class="btn btn-outline-navy">
+                        <i class="fas fa-eye me-2"></i>Browse More Products
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <style>
+        .cart-items-card, .order-summary-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .cart-item {
+            transition: all 0.3s ease;
+        }
+
+            .cart-item:hover {
+                background: var(--bg-light-beige);
+                border-radius: 0.5rem;
+                padding: 1rem;
+                margin: -1rem;
+            }
+
+        .product-image img {
+            height: 120px;
+            object-fit: cover;
+        }
+
+        .quantity-controls {
+            max-width: 120px;
+        }
+
+        .quantity-btn {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .summary-row {
+            padding: 0.5rem 0;
+        }
+
+        .security-features {
+            border-top: 1px solid #e9ecef;
+            padding-top: 1rem;
+        }
+
+        .empty-cart {
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .sticky-top {
+            top: 2rem;
+        }
+    </style>
+
+    <script>
+        function updateQuantity(cartItemId, newQuantity) {
+            if (newQuantity < 1) return;
+
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("UpdateQuantity", "Cart")';
+
+            const cartItemInput = document.createElement('input');
+            cartItemInput.type = 'hidden';
+            cartItemInput.name = 'cartItemId';
+            cartItemInput.value = cartItemId;
+
+            const quantityInput = document.createElement('input');
+            quantityInput.type = 'hidden';
+            quantityInput.name = 'quantity';
+            quantityInput.value = newQuantity;
+
+            // Add CSRF token
+            const token = document.querySelector('input[name="__RequestVerificationToken"]');
+            if (token) {
+                const tokenInput = document.createElement('input');
+                tokenInput.type = 'hidden';
+                tokenInput.name = '__RequestVerificationToken';
+                tokenInput.value = token.value;
+                form.appendChild(tokenInput);
+            }
+
+            form.appendChild(cartItemInput);
+            form.appendChild(quantityInput);
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        function proceedToCheckout() {
+            window.location.href = '@Url.Action("Checkout", "Order")';
+        }
+
+        function saveForLater() {
+            alert('Save for later functionality would be implemented here');
+        }
+
+        // Auto-update cart count in navbar
+        document.addEventListener('DOMContentLoaded', function() {
+            const cartCount = @(Model.Sum(item => item.Quantity));
+            const cartCountElement = document.getElementById('cartCount');
+            if (cartCountElement) {
+                cartCountElement.textContent = cartCount;
+            }
+        });
+    </script>
+}

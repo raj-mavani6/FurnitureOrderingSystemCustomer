@@ -1,0 +1,353 @@
+@model FurnitureOrderingSystemCustomer.Models.Furniture
+@{
+    ViewData["Title"] = Model.Name;
+    var relatedProducts = ViewBag.RelatedProducts as List<FurnitureOrderingSystemCustomer.Models.Furniture>;
+}
+
+<!-- Page Header -->
+<section class="page-header bg-light-beige py-3">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Home</a></li>
+                <li class="breadcrumb-item"><a href="@Url.Action("Products", "Home")">Products</a></li>
+                <li class="breadcrumb-item"><a href="@Url.Action("Products", "Home", new { categoryId = Model.CategoryId })">@Model.Category.Name</a></li>
+                <li class="breadcrumb-item active">@Model.Name</li>
+            </ol>
+        </nav>
+    </div>
+</section>
+
+<!-- Product Details -->
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <!-- Product Images -->
+            <div class="col-lg-6 mb-4">
+                <div class="product-gallery">
+                    <div class="main-image mb-3">
+                        <img src="@Model.ImageUrl" alt="@Model.Name" class="img-fluid rounded-3 shadow product-main-image">
+                        @if (Model.Stock <= 5 && Model.Stock > 0)
+                        {
+                            <span class="badge bg-warning position-absolute top-0 start-0 m-3">
+                                Only @Model.Stock left in stock
+                            </span>
+                        }
+                        else if (Model.Stock == 0)
+                        {
+                            <span class="badge bg-danger position-absolute top-0 start-0 m-3">
+                                Out of Stock
+                            </span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Info -->
+            <div class="col-lg-6">
+                <div class="product-details">
+                    <span class="badge bg-gold text-dark mb-3 fs-6">@Model.Category.Name</span>
+                    <h1 class="display-5 fw-bold text-navy mb-3">@Model.Name</h1>
+
+                    <div class="price-section mb-4">
+                        <span class="price display-6 fw-bold text-navy">₹@Model.Price.ToString("N0")</span>
+                    </div>
+
+                    <div class="product-info-grid mb-4">
+                        @if (!string.IsNullOrEmpty(Model.Color))
+                        {
+                            <div class="info-item">
+                                <strong><i class="fas fa-palette text-gold me-2"></i>Color:</strong>
+                                <span>@Model.Color</span>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.Material))
+                        {
+                            <div class="info-item">
+                                <strong><i class="fas fa-cube text-gold me-2"></i>Material:</strong>
+                                <span>@Model.Material</span>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.Dimensions))
+                        {
+                            <div class="info-item">
+                                <strong><i class="fas fa-ruler text-gold me-2"></i>Dimensions:</strong>
+                                <span>@Model.Dimensions</span>
+                            </div>
+                        }
+                        <div class="info-item">
+                            <strong><i class="fas fa-boxes text-gold me-2"></i>Stock:</strong>
+                            <span class="@(Model.Stock > 0 ? "text-success" : "text-danger")">
+                                @if (Model.Stock > 0)
+                                {
+                                    <span>@Model.Stock units available</span>
+                                }
+                                else
+                                {
+                                    <span>Out of Stock</span>
+                                }
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="description mb-4">
+                        <h5 class="text-navy mb-3">Description</h5>
+                        <p class="text-muted">@Model.Description</p>
+                    </div>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form method="post" action="@Url.Action("AddToCart", "Cart")" class="add-to-cart-form">
+                            <input type="hidden" name="furnitureId" value="@Model.Id">
+
+                            <div class="quantity-section mb-4">
+                                <label class="form-label fw-semibold">Quantity:</label>
+                                <div class="quantity-controls d-flex align-items-center">
+                                    <button type="button" class="btn btn-outline-secondary quantity-decrease">
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+                                    <input type="number" name="quantity" value="1" min="1" max="@Model.Stock"
+                                           class="form-control text-center mx-2" style="width: 80px;">
+                                    <button type="button" class="btn btn-outline-secondary quantity-increase">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="action-buttons d-flex gap-3">
+                                @if (Model.Stock > 0)
+                                {
+                                    <button type="submit" class="btn btn-primary btn-lg flex-fill">
+                                        <i class="fas fa-cart-plus me-2"></i>Add to Cart
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-secondary btn-lg flex-fill" disabled>
+                                        <i class="fas fa-times me-2"></i>Out of Stock
+                                    </button>
+                                }
+                                <button type="button" class="btn btn-outline-navy btn-lg">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Please <a href="@Url.Action("Login", "Account")" class="alert-link">login</a> to add items to cart.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-4 bg-light-beige">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-3 mb-3">
+                <i class="fas fa-shipping-fast fa-2x text-gold mb-2"></i>
+                <h6 class="text-navy">Free Delivery</h6>
+                <small class="text-muted">On orders above ₹25,000</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <i class="fas fa-undo fa-2x text-gold mb-2"></i>
+                <h6 class="text-navy">Easy Returns</h6>
+                <small class="text-muted">30-day return policy</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <i class="fas fa-tools fa-2x text-gold mb-2"></i>
+                <h6 class="text-navy">Assembly Service</h6>
+                <small class="text-muted">Professional installation</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <i class="fas fa-shield-alt fa-2x text-gold mb-2"></i>
+                <h6 class="text-navy">Warranty</h6>
+                <small class="text-muted">1-year manufacturer warranty</small>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Customer Reviews Section -->
+@{
+    var reviews = ViewBag.Reviews as List<FurnitureOrderingSystemCustomer.Models.Review>;
+    var averageRating = (double)(ViewBag.AverageRating ?? 0);
+    var totalReviews = (int)(ViewBag.TotalReviews ?? 0);
+}
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="text-navy mb-1">Customer Reviews</h3>
+                @if (totalReviews > 0)
+                {
+                    <div class="d-flex align-items-center">
+                        <div class="star-rating me-2">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= Math.Round(averageRating))
+                                {
+                                    <i class="fas fa-star text-gold"></i>
+                                }
+                                else if (i - 0.5 <= averageRating)
+                                {
+                                    <i class="fas fa-star-half-alt text-gold"></i>
+                                }
+                                else
+                                {
+                                    <i class="far fa-star text-gold"></i>
+                                }
+                            }
+                        </div>
+                        <span class="text-muted">@averageRating.ToString("0.0") out of 5 (@totalReviews reviews)</span>
+                    </div>
+                }
+            </div>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a href="@Url.Action("Create", "Review", new { furnitureId = Model.Id })" class="btn btn-primary">
+                    <i class="fas fa-edit me-2"></i>Write a Review
+                </a>
+            }
+        </div>
+
+        @if (reviews != null && reviews.Any())
+        {
+            <div class="row">
+                @foreach (var review in reviews)
+                {
+                    <div class="col-md-6 mb-4">
+                        <div class="review-item bg-white rounded-3 shadow-sm p-4">
+                            <div class="d-flex align-items-start mb-3">
+                                <div class="reviewer-avatar me-3">
+                                    @(review.Customer?.FirstName?.Substring(0, 1).ToUpper() ?? "U")
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-0 text-navy">@(review.Customer != null ? $"{review.Customer.FirstName} {review.Customer.LastName}" : "Customer")</h6>
+                                            <small class="text-muted">@review.CreatedAt.ToString("MMM dd, yyyy")</small>
+                                        </div>
+                                        <div class="star-rating">
+                                            @for (int i = 1; i <= 5; i++)
+                                            {
+                                                if (i <= review.Rating)
+                                                {
+                                                    <i class="fas fa-star text-gold"></i>
+                                                }
+                                                else
+                                                {
+                                                    <i class="far fa-star text-gold"></i>
+                                                }
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(review.Title))
+                            {
+                                <h6 class="fw-bold mb-2">@review.Title</h6>
+                            }
+                            <p class="text-muted mb-0">@review.Comment</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-4 bg-light-beige rounded-3">
+                <i class="fas fa-star fa-2x text-muted mb-2"></i>
+                <p class="text-muted mb-2">No reviews yet. Be the first to review this product!</p>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a href="@Url.Action("Create", "Review", new { furnitureId = Model.Id })" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-edit me-1"></i>Write a Review
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Related Products -->
+@if (relatedProducts != null && relatedProducts.Any())
+{
+    <section class="py-5">
+        <div class="container">
+            <h3 class="text-navy mb-4">Related Products</h3>
+            <div class="row g-4">
+                @foreach (var product in relatedProducts)
+                {
+                    <div class="col-lg-3 col-md-6">
+                        <div class="product-card h-100">
+                            <div class="product-image">
+                                <img src="@product.ImageUrl" alt="@product.Name" class="img-fluid">
+                                <div class="product-overlay">
+                                    <a href="@Url.Action("ProductDetails", "Home", new { id = product.Id })"
+                                       class="btn btn-primary btn-sm">
+                                        <i class="fas fa-eye me-1"></i>View Details
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="product-info p-3">
+                                <h6 class="product-title">@product.Name</h6>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="price fw-bold text-navy">₹@product.Price.ToString("N0")</span>
+                                    <span class="stock-badge">
+                                        @if (product.Stock > 0)
+                                        {
+                                            <i class="fas fa-check-circle text-success"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="fas fa-times-circle text-danger"></i>
+                                        }
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <style>
+        .product-info-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+            .info-item:last-child {
+                border-bottom: none;
+            }
+
+        .quantity-controls {
+            max-width: 200px;
+        }
+
+        .product-main-image {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+        }
+    </style>
+}

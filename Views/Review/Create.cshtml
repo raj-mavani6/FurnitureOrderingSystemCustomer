@@ -1,0 +1,121 @@
+@model FurnitureOrderingSystemCustomer.Models.Review
+@{
+    ViewData["Title"] = "Write a Review";
+    var furniture = ViewBag.Furniture as FurnitureOrderingSystemCustomer.Models.Furniture;
+}
+
+<!-- Page Header -->
+<section class="page-header bg-light-beige py-4">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="display-5 fw-bold text-navy mb-3">
+                    <i class="fas fa-star me-2"></i>Write a Review
+                </h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Home</a></li>
+                        <li class="breadcrumb-item"><a href="@Url.Action("Products", "Home")">Products</a></li>
+                        <li class="breadcrumb-item active">Write Review</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <!-- Product Info Card -->
+                @if (furniture != null)
+                {
+                    <div class="card mb-4 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center">
+                                <img src="@furniture.ImageUrl" alt="@furniture.Name" 
+                                     class="rounded me-3" style="width: 80px; height: 80px; object-fit: cover;">
+                                <div>
+                                    <h5 class="mb-1 text-navy">@furniture.Name</h5>
+                                    <span class="badge bg-gold text-dark">@furniture.Category?.Name</span>
+                                    <div class="text-muted small mt-1">₹@furniture.Price.ToString("N0")</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Review Form -->
+                <div class="card shadow">
+                    <div class="card-header bg-navy text-white">
+                        <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Your Review</h5>
+                    </div>
+                    <div class="card-body">
+                        <form asp-action="Create" method="post">
+                            <input type="hidden" asp-for="FurnitureId" />
+                            
+                            <!-- Star Rating -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Your Rating <span class="text-danger">*</span></label>
+                                <div class="star-rating-input" id="starRating">
+                                    <input type="hidden" asp-for="Rating" id="ratingInput" value="0" />
+                                    <i class="far fa-star star" data-rating="1"></i>
+                                    <i class="far fa-star star" data-rating="2"></i>
+                                    <i class="far fa-star star" data-rating="3"></i>
+                                    <i class="far fa-star star" data-rating="4"></i>
+                                    <i class="far fa-star star" data-rating="5"></i>
+                                    <span class="rating-text ms-2" id="ratingText">Click to rate</span>
+                                </div>
+                                <span asp-validation-for="Rating" class="text-danger"></span>
+                            </div>
+
+                            <!-- Review Title -->
+                            <div class="mb-3">
+                                <label asp-for="Title" class="form-label fw-semibold">Review Title</label>
+                                <input asp-for="Title" class="form-control" placeholder="Summarize your review in a few words">
+                                <span asp-validation-for="Title" class="text-danger"></span>
+                            </div>
+
+                            <!-- Review Comment -->
+                            <div class="mb-4">
+                                <label asp-for="Comment" class="form-label fw-semibold">Your Review <span class="text-danger">*</span></label>
+                                <textarea asp-for="Comment" class="form-control" rows="5" 
+                                          placeholder="Share your experience with this product. What did you like or dislike?"></textarea>
+                                <span asp-validation-for="Comment" class="text-danger"></span>
+                                <small class="text-muted">Minimum 10 characters</small>
+                            </div>
+
+                            <!-- Submit Buttons -->
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-paper-plane me-2"></i>Submit Review
+                                </button>
+                                <a href="@Url.Action("ProductDetails", "Home", new { id = Model.FurnitureId })" class="btn btn-outline-secondary btn-lg">
+                                    <i class="fas fa-times me-2"></i>Cancel
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Review Guidelines -->
+                <div class="card mt-4 border-0 bg-light-beige">
+                    <div class="card-body">
+                        <h6 class="text-navy"><i class="fas fa-info-circle me-2"></i>Review Guidelines</h6>
+                        <ul class="mb-0 small text-muted">
+                            <li>Be honest and helpful to other customers</li>
+                            <li>Focus on the product quality, design, and your experience</li>
+                            <li>Avoid using inappropriate language</li>
+                            <li>Do not include personal information</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

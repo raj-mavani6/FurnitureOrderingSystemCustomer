@@ -1,0 +1,168 @@
+@model FurnitureOrderingSystemCustomer.Models.CheckoutViewModel
+@{
+    ViewData["Title"] = "Checkout";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4"><i class="fas fa-credit-card me-2"></i>Checkout</h2>
+        </div>
+    </div>
+
+    <form asp-action="PlaceOrder" method="post">
+        <div class="row">
+            <!-- Order Summary -->
+            <div class="col-lg-8">
+                <!-- Cart Items Review -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>Order Review</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Product</th>
+                                        <th class="text-center">Quantity</th>
+                                        <th class="text-end">Price</th>
+                                        <th class="text-end">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.CartItems)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <img src="@item.Furniture.ImageUrl" alt="@item.Furniture.Name"
+                                                         class="rounded me-3" style="width: 50px; height: 50px; object-fit: cover;">
+                                                    <div>
+                                                        <h6 class="mb-1">@item.Furniture.Name</h6>
+                                                        <small class="text-muted">@item.Furniture.Color • @item.Furniture.Material</small>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-center align-middle">
+                                                <span class="badge bg-primary">@item.Quantity</span>
+                                            </td>
+                                            <td class="text-end align-middle">₹@item.Furniture.Price.ToString("N0")</td>
+                                            <td class="text-end align-middle fw-bold">₹@((item.Quantity * item.Furniture.Price).ToString("N0"))</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Delivery Information -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-truck me-2"></i>Delivery Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label asp-for="DeliveryAddress" class="form-label"></label>
+                                <textarea asp-for="DeliveryAddress" class="form-control" rows="3" placeholder="Enter your complete delivery address"></textarea>
+                                <span asp-validation-for="DeliveryAddress" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DeliveryCity" class="form-label"></label>
+                                <input asp-for="DeliveryCity" class="form-control" placeholder="Enter city">
+                                <span asp-validation-for="DeliveryCity" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DeliveryPostalCode" class="form-label"></label>
+                                <input asp-for="DeliveryPostalCode" class="form-control" placeholder="Enter postal code">
+                                <span asp-validation-for="DeliveryPostalCode" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ContactPhone" class="form-label"></label>
+                                <input asp-for="ContactPhone" class="form-control" placeholder="Enter contact phone">
+                                <span asp-validation-for="ContactPhone" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PreferredDeliveryDate" class="form-label"></label>
+                                <input asp-for="PreferredDeliveryDate" class="form-control" type="date" min="@DateTime.Now.AddDays(1).ToString("yyyy-MM-dd")">
+                                <span asp-validation-for="PreferredDeliveryDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label asp-for="Notes" class="form-label"></label>
+                                <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Any special instructions for delivery (optional)"></textarea>
+                                <span asp-validation-for="Notes" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Summary Sidebar -->
+            <div class="col-lg-4">
+                <div class="card sticky-top" style="top: 20px;">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-receipt me-2"></i>Order Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Items (@Model.CartItems.Sum(ci => ci.Quantity)):</span>
+                            <span id="subtotal-amount">₹@Model.TotalAmount.ToString("N0")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Delivery:</span>
+                            <span class="text-success">Free</span>
+                        </div>
+                        
+                        <!-- Coupon Section -->
+                        <div class="coupon-section mb-3">
+                            <label class="form-label fw-semibold">
+                                <i class="fas fa-ticket-alt me-1 text-gold"></i>Have a Coupon?
+                            </label>
+                            <div class="input-group">
+                                <input type="text" id="couponCode" class="form-control" placeholder="Enter coupon code">
+                                <button type="button" id="applyCouponBtn" class="btn btn-outline-primary" onclick="applyCoupon()">
+                                    Apply
+                                </button>
+                            </div>
+                            <div id="couponMessage" class="mt-2" style="display: none;"></div>
+                            <div id="couponDiscount" class="d-flex justify-content-between text-success mt-2" style="display: none;">
+                                <span><i class="fas fa-tag me-1"></i>Coupon Discount:</span>
+                                <span id="discountAmount">-₹0</span>
+                            </div>
+                        </div>
+                        <input type="hidden" id="appliedCouponCode" name="CouponCode" value="" />
+                        <input type="hidden" id="appliedDiscount" name="CouponDiscount" value="0" />
+                        
+                        <hr>
+                        <div class="d-flex justify-content-between mb-3">
+                            <strong>Total Amount:</strong>
+                            <strong class="text-success" id="final-total">₹@Model.TotalAmount.ToString("N0")</strong>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-check me-2"></i>Place Order
+                            </button>
+                            <a href="@Url.Action("Index", "Cart")" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Cart
+                            </a>
+                        </div>
+
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-shield-alt me-1"></i>
+                                Your order is secure and protected
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

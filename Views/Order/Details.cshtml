@@ -1,0 +1,158 @@
+@model FurnitureOrderingSystemCustomer.Models.Order
+@{
+    ViewData["Title"] = "Order Details";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-receipt me-2"></i>Order Details</h2>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Orders
+                </a>
+            </div>
+
+            <!-- Order Summary Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h5 class="mb-0">Order #@Model.OrderNumber</h5>
+                        </div>
+                        <div class="col-auto">
+                            <span class="badge @GetStatusBadgeClass(Model.Status) fs-6">@Model.Status</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="fw-bold mb-3">Order Information</h6>
+                            <div class="mb-2">
+                                <strong>Order Date:</strong> @Model.OrderDate.ToString("MMMM dd, yyyy 'at' hh:mm tt")
+                            </div>
+                            <div class="mb-2">
+                                <strong>Total Amount:</strong> <span class="text-success fw-bold">₹@Model.TotalAmount.ToString("N0")</span>
+                            </div>
+                            <div class="mb-2">
+                                <strong>Total Items:</strong> @Model.OrderItems.Sum(oi => oi.Quantity)
+                            </div>
+                            @if (Model.DeliveryDate.HasValue)
+                            {
+                                <div class="mb-2">
+                                    <strong>Delivery Date:</strong> @Model.DeliveryDate.Value.ToString("MMMM dd, yyyy")
+                                </div>
+                            }
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="fw-bold mb-3">Delivery Information</h6>
+                            <div class="mb-2">
+                                <strong>Address:</strong><br>
+                                @Model.DeliveryAddress<br>
+                                @Model.DeliveryCity, @Model.DeliveryPostalCode
+                            </div>
+                            <div class="mb-2">
+                                <strong>Contact Phone:</strong> @Model.ContactPhone
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.Notes))
+                            {
+                                <div class="mb-2">
+                                    <strong>Special Instructions:</strong><br>
+                                    <em>@Model.Notes</em>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Items -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>Order Items</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Category</th>
+                                    <th class="text-center">Quantity</th>
+                                    <th class="text-end">Unit Price</th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.OrderItems)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img src="@item.Furniture.ImageUrl" alt="@item.Furniture.Name"
+                                                     class="rounded me-3" style="width: 60px; height: 60px; object-fit: cover;">
+                                                <div>
+                                                    <h6 class="mb-1">@item.Furniture.Name</h6>
+                                                    <small class="text-muted">
+                                                        @item.Furniture.Color • @item.Furniture.Material
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="align-middle">
+                                            <span class="badge bg-light text-dark">@item.Furniture.Category.Name</span>
+                                        </td>
+                                        <td class="text-center align-middle">
+                                            <span class="badge bg-primary">@item.Quantity</span>
+                                        </td>
+                                        <td class="text-end align-middle">₹@item.UnitPrice.ToString("N0")</td>
+                                        <td class="text-end align-middle fw-bold">₹@item.TotalPrice.ToString("N0")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <th colspan="4" class="text-end">Total Amount:</th>
+                                    <th class="text-end text-success">₹@Model.TotalAmount.ToString("N0")</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-4 text-center">
+                @if (Model.Status == "Pending")
+                {
+                    <form asp-action="CancelOrder" method="post" class="d-inline"
+                          onsubmit="return confirm('Are you sure you want to cancel this order? This action cannot be undone.')">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-danger me-2">
+                            <i class="fas fa-times me-1"></i>Cancel Order
+                        </button>
+                    </form>
+                }
+                <a href="@Url.Action("Index", "Home")" class="btn btn-primary">
+                    <i class="fas fa-shopping-cart me-1"></i>Continue Shopping
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Pending" => "bg-warning text-dark",
+            "Confirmed" => "bg-info text-white",
+            "Shipped" => "bg-primary text-white",
+            "Delivered" => "bg-success text-white",
+            "Cancelled" => "bg-danger text-white",
+            _ => "bg-secondary text-white"
+        };
+    }
+}

@@ -1,0 +1,219 @@
+@model List<FurnitureOrderingSystemCustomer.Models.Furniture>
+@{
+    ViewData["Title"] = "Products";
+    var categories = ViewBag.Categories as List<FurnitureOrderingSystemCustomer.Models.Category>;
+    var currentCategory = ViewBag.CurrentCategory as int?;
+    var searchTerm = ViewBag.SearchTerm as string;
+}
+
+<!-- Page Header -->
+<section class="page-header bg-light-beige py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="display-4 fw-bold text-navy mb-3">Our Products</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Home</a></li>
+                        <li class="breadcrumb-item active">Products</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Products Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <!-- Sidebar Filters -->
+            <div class="col-lg-3 mb-4">
+                <div class="filter-sidebar">
+                    <!-- Search -->
+                    <div class="filter-section mb-4">
+                        <h5 class="text-navy mb-3">Search Products</h5>
+                        <form method="get" action="@Url.Action("Products", "Home")">
+                            <div class="input-group">
+                                <input type="text" name="search" class="form-control"
+                                       placeholder="Search furniture..." value="@searchTerm">
+                                <button class="btn btn-primary" type="submit">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                            @if (currentCategory.HasValue)
+                            {
+                                <input type="hidden" name="categoryId" value="@currentCategory.Value">
+                            }
+                        </form>
+                    </div>
+
+                    <!-- Categories -->
+                    <div class="filter-section">
+                        <h5 class="text-navy mb-3">Categories</h5>
+                        <div class="list-group">
+                            <a href="@Url.Action("Products", "Home")"
+                               class="list-group-item list-group-item-action @(!currentCategory.HasValue ? "active" : "")">
+                                <i class="fas fa-th-large me-2"></i>All Categories
+                            </a>
+                            @if (categories != null)
+                            {
+                                @foreach (var category in categories)
+                                {
+                                    <a href="@Url.Action("Products", "Home", new { categoryId = category.Id })"
+                                       class="list-group-item list-group-item-action @(currentCategory == category.Id ? "active" : "")">
+                                        <i class="fas fa-couch me-2"></i>@category.Name
+                                    </a>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Products Grid -->
+            <div class="col-lg-9">
+                <!-- Results Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h5 class="text-navy mb-1">
+                            @if (!string.IsNullOrEmpty(searchTerm))
+                            {
+                                <span>Search results for "@searchTerm"</span>
+                            }
+                            else if (currentCategory.HasValue)
+                            {
+                                var categoryName = categories?.FirstOrDefault(c => c.Id == currentCategory.Value)?.Name;
+                                <span>@categoryName Products</span>
+                            }
+                            else
+                            {
+                                <span>All Products</span>
+                            }
+                        </h5>
+                        <p class="text-muted mb-0">@Model.Count products found</p>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-secondary btn-sm" id="gridView">
+                            <i class="fas fa-th"></i>
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" id="listView">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Products -->
+                @if (Model.Any())
+                {
+                    <div class="row g-4" id="productsContainer">
+                        @foreach (var furniture in Model)
+                        {
+                            <div class="col-lg-4 col-md-6 product-item">
+                                <div class="product-card h-100">
+                                    <div class="product-image">
+                                        <img src="@furniture.ImageUrl" alt="@furniture.Name" class="img-fluid">
+                                        <div class="product-overlay">
+                                            <a href="@Url.Action("ProductDetails", "Home", new { id = furniture.Id })"
+                                               class="btn btn-primary btn-sm">
+                                                <i class="fas fa-eye me-1"></i>View Details
+                                            </a>
+                                            @if (User.Identity?.IsAuthenticated == true && furniture.Stock > 0)
+                                            {
+                                                <form method="post" action="@Url.Action("AddToCart", "Cart")" class="d-inline">
+                                                    <input type="hidden" name="furnitureId" value="@furniture.Id">
+                                                    <button type="submit" class="btn btn-gold btn-sm">
+                                                        <i class="fas fa-cart-plus me-1"></i>Add to Cart
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                        @if (furniture.Stock <= 5 && furniture.Stock > 0)
+                                        {
+                                            <span class="badge bg-warning position-absolute top-0 start-0 m-2">
+                                                Only @furniture.Stock left
+                                            </span>
+                                        }
+                                        else if (furniture.Stock == 0)
+                                        {
+                                            <span class="badge bg-danger position-absolute top-0 start-0 m-2">
+                                                Out of Stock
+                                            </span>
+                                        }
+                                    </div>
+                                    <div class="product-info p-3">
+                                        <span class="badge bg-gold text-dark mb-2">@furniture.Category.Name</span>
+                                        <h5 class="product-title">@furniture.Name</h5>
+                                        <p class="text-muted small mb-2">@furniture.Description</p>
+
+                                        <div class="product-details mb-2">
+                                            @if (!string.IsNullOrEmpty(furniture.Color))
+                                            {
+                                                <small class="text-muted me-3">
+                                                    <i class="fas fa-palette me-1"></i>@furniture.Color
+                                                </small>
+                                            }
+                                            @if (!string.IsNullOrEmpty(furniture.Material))
+                                            {
+                                                <small class="text-muted">
+                                                    <i class="fas fa-cube me-1"></i>@furniture.Material
+                                                </small>
+                                            }
+                                        </div>
+
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="price fw-bold text-navy">₹@furniture.Price.ToString("N0")</span>
+                                            <span class="stock-badge">
+                                                @if (furniture.Stock > 0)
+                                                {
+                                                    <i class="fas fa-check-circle text-success me-1"></i>
+                                                    <text>In Stock</text>
+                                                }
+                                                else
+                                                {
+                                                    <i class="fas fa-times-circle text-danger me-1"></i>
+                                                    <text>Out of Stock</text>
+                                                }
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5">
+                        <i class="fas fa-search fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted">No products found</h4>
+                        <p class="text-muted">Try adjusting your search criteria or browse all categories.</p>
+                        <a href="@Url.Action("Products", "Home")" class="btn btn-primary">
+                            <i class="fas fa-th-large me-2"></i>View All Products
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // Grid/List view toggle
+        document.getElementById('gridView').addEventListener('click', function() {
+            document.getElementById('productsContainer').className = 'row g-4';
+            document.querySelectorAll('.product-item').forEach(item => {
+                item.className = 'col-lg-4 col-md-6 product-item';
+            });
+        });
+
+        document.getElementById('listView').addEventListener('click', function() {
+            document.getElementById('productsContainer').className = 'row g-3';
+            document.querySelectorAll('.product-item').forEach(item => {
+                item.className = 'col-12 product-item';
+            });
+        });
+    </script>
+}

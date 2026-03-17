@@ -1,0 +1,272 @@
+@model FurnitureOrderingSystemCustomer.Models.Combo
+@{
+    ViewData["Title"] = Model.Name;
+    var actualOriginalPrice = Model.ComboItems.Sum(ci => ci.Furniture.Price * ci.Quantity);
+    var actualDiscountedPrice = Model.ComboItems.Sum(ci => (ci.Furniture.Price - ci.ItemDiscountAmount) * ci.Quantity);
+    var discountPercent = Math.Round(((actualOriginalPrice - actualDiscountedPrice) / actualOriginalPrice) * 100);
+    var otherCombos = ViewBag.OtherCombos as List<FurnitureOrderingSystemCustomer.Models.Combo>;
+}
+
+<!-- Page Header -->
+<section class="page-header bg-light-beige py-3">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Home</a></li>
+                <li class="breadcrumb-item"><a href="@Url.Action("Index", "Combo")">Combos</a></li>
+                <li class="breadcrumb-item active">@Model.Name</li>
+            </ol>
+        </nav>
+    </div>
+</section>
+
+<!-- Combo Details -->
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <!-- Combo Image -->
+            <div class="col-lg-6 mb-4">
+                <div class="position-relative">
+                    <img src="@Model.ImageUrl" alt="@Model.Name" class="img-fluid rounded-3 shadow combo-main-image">
+                    <span class="badge bg-danger position-absolute top-0 start-0 m-3 fs-6">
+                        <i class="fas fa-tag me-1"></i>@discountPercent% OFF
+                    </span>
+                </div>
+            </div>
+
+            <!-- Combo Info -->
+            <div class="col-lg-6">
+                <div class="combo-details">
+                    <span class="badge bg-gold text-dark mb-3 fs-6">
+                        <i class="fas fa-box-open me-1"></i>Combo Package - @Model.ComboItems.Count Items
+                    </span>
+                    <h1 class="display-5 fw-bold text-navy mb-3">@Model.Name</h1>
+
+                    <div class="price-section mb-4">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <span class="text-muted text-decoration-line-through fs-4">₹@actualOriginalPrice.ToString("N0")</span>
+                            <span class="price display-6 fw-bold text-navy">₹@actualDiscountedPrice.ToString("N0")</span>
+                        </div>
+                        <div class="savings-highlight bg-success bg-opacity-10 text-success p-2 rounded d-inline-block">
+                            <i class="fas fa-piggy-bank me-2"></i>
+                            <strong>You Save: ₹@((actualOriginalPrice - actualDiscountedPrice).ToString("N0"))</strong>
+                        </div>
+                    </div>
+
+                    <div class="description mb-4">
+                        <h5 class="text-navy mb-3">Description</h5>
+                        <p class="text-muted">@Model.Description</p>
+                    </div>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form method="post" action="@Url.Action("AddComboToCart", "Cart")" class="mb-4">
+                            <input type="hidden" name="comboId" value="@Model.Id" />
+                            <div class="action-buttons d-flex gap-3">
+                                <button type="submit" class="btn btn-primary btn-lg flex-fill">
+                                    <i class="fas fa-cart-plus me-2"></i>Add Combo to Cart
+                                </button>
+                                <button type="button" class="btn btn-outline-navy btn-lg">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info mb-4">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Please <a href="@Url.Action("Login", "Account")" class="alert-link">login</a> to add this combo to cart.
+                        </div>
+                    }
+
+                    <!-- Features -->
+                    <div class="combo-features">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="feature-item bg-light p-2 rounded text-center">
+                                    <i class="fas fa-truck text-gold"></i>
+                                    <small class="d-block text-muted">Free Delivery</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="feature-item bg-light p-2 rounded text-center">
+                                    <i class="fas fa-tools text-gold"></i>
+                                    <small class="d-block text-muted">Free Assembly</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="feature-item bg-light p-2 rounded text-center">
+                                    <i class="fas fa-undo text-gold"></i>
+                                    <small class="d-block text-muted">Easy Returns</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="feature-item bg-light p-2 rounded text-center">
+                                    <i class="fas fa-shield-alt text-gold"></i>
+                                    <small class="d-block text-muted">1 Year Warranty</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Included Items Section -->
+<section class="py-5 bg-light-beige">
+    <div class="container">
+        <h3 class="text-navy mb-4"><i class="fas fa-couch me-2"></i>What's Included in This Combo</h3>
+        <div class="row g-4">
+            @foreach (var item in Model.ComboItems)
+            {
+                var itemFinalPrice = item.Furniture.Price - item.ItemDiscountAmount;
+                <div class="col-lg-3 col-md-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="position-relative">
+                            <img src="@item.Furniture.ImageUrl" alt="@item.Furniture.Name" class="card-img-top" style="height: 200px; object-fit: cover;">
+                            @if (item.Quantity > 1)
+                            {
+                                <span class="badge bg-primary position-absolute top-0 end-0 m-2">
+                                    x@item.Quantity
+                                </span>
+                            }
+                        </div>
+                        <div class="card-body">
+                            <span class="badge bg-gold text-dark mb-2 small">@item.Furniture.Category.Name</span>
+                            <h6 class="card-title text-navy">@item.Furniture.Name</h6>
+                            <p class="card-text small text-muted mb-2">@item.Furniture.Description</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted text-decoration-line-through">₹@item.Furniture.Price.ToString("N0")</small>
+                                <span class="fw-bold text-navy">₹@itemFinalPrice.ToString("N0")</span>
+                            </div>
+                            @if (item.Quantity > 1)
+                            {
+                                <div class="text-end small text-muted mt-1">
+                                    Total: ₹@((itemFinalPrice * item.Quantity).ToString("N0"))
+                                </div>
+                            }
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <a href="@Url.Action("ProductDetails", "Home", new { id = item.Furniture.Id })" class="btn btn-outline-primary btn-sm w-100">
+                                <i class="fas fa-eye me-1"></i>View Product
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Price Breakdown -->
+        <div class="card mt-4 shadow-sm">
+            <div class="card-header bg-navy text-white">
+                <h5 class="mb-0"><i class="fas fa-receipt me-2"></i>Price Breakdown</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th class="text-center">Quantity</th>
+                                <th class="text-end">Unit Price</th>
+                                <th class="text-end">Discount</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.ComboItems)
+                            {
+                                var itemSavings = item.ItemDiscountAmount * item.Quantity;
+                                var itemFinalPrice = (item.Furniture.Price - item.ItemDiscountAmount) * item.Quantity;
+                                <tr>
+                                    <td>@item.Furniture.Name</td>
+                                    <td class="text-center">@item.Quantity</td>
+                                    <td class="text-end">₹@item.Furniture.Price.ToString("N0")</td>
+                                    <td class="text-end text-success">-₹@itemSavings.ToString("N0")</td>
+                                    <td class="text-end fw-bold">₹@itemFinalPrice.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-light">
+                                <td colspan="4" class="text-end"><strong>Original Total:</strong></td>
+                                <td class="text-end text-muted text-decoration-line-through">₹@actualOriginalPrice.ToString("N0")</td>
+                            </tr>
+                            <tr class="table-success">
+                                <td colspan="4" class="text-end"><strong>Combo Discount:</strong></td>
+                                <td class="text-end text-success">-₹@((actualOriginalPrice - actualDiscountedPrice).ToString("N0"))</td>
+                            </tr>
+                            <tr class="table-primary">
+                                <td colspan="4" class="text-end"><strong class="fs-5">You Pay:</strong></td>
+                                <td class="text-end"><strong class="fs-5 text-navy">₹@actualDiscountedPrice.ToString("N0")</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Other Combos Section -->
+@if (otherCombos != null && otherCombos.Any())
+{
+    <section class="py-5">
+        <div class="container">
+            <h3 class="text-navy mb-4">You May Also Like</h3>
+            <div class="row g-4">
+                @foreach (var combo in otherCombos)
+                {
+                    var otherDiscountPercent = Math.Round(((combo.OriginalPrice - combo.DiscountedPrice) / combo.OriginalPrice) * 100);
+                    <div class="col-lg-4 col-md-6">
+                        <div class="product-card h-100">
+                            <div class="product-image">
+                                <img src="@combo.ImageUrl" alt="@combo.Name" class="img-fluid">
+                                <div class="product-overlay">
+                                    <a href="@Url.Action("Details", "Combo", new { id = combo.Id })"
+                                       class="btn btn-primary btn-sm">
+                                        <i class="fas fa-eye me-1"></i>View Details
+                                    </a>
+                                </div>
+                                <span class="badge bg-danger position-absolute top-0 start-0 m-2">
+                                    @otherDiscountPercent% OFF
+                                </span>
+                            </div>
+                            <div class="product-info p-3">
+                                <h6 class="product-title">@combo.Name</h6>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="text-muted text-decoration-line-through small">₹@combo.OriginalPrice.ToString("N0")</span>
+                                        <span class="price fw-bold text-navy">₹@combo.DiscountedPrice.ToString("N0")</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <style>
+        .combo-main-image {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+        }
+
+        .feature-item {
+            transition: all 0.3s ease;
+        }
+
+        .feature-item:hover {
+            background-color: var(--bg-light-beige) !important;
+            transform: translateY(-2px);
+        }
+    </style>
+}

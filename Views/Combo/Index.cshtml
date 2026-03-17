@@ -1,0 +1,132 @@
+@model List<FurnitureOrderingSystemCustomer.Models.Combo>
+@{
+    ViewData["Title"] = "Furniture Combos";
+}
+
+<!-- Page Header -->
+<section class="page-header bg-light-beige py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="display-4 fw-bold text-navy mb-3">Furniture Combos</h1>
+                <p class="lead text-muted mb-3">Save big with our curated furniture bundles</p>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Home</a></li>
+                        <li class="breadcrumb-item active">Combos</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Combos Section -->
+<section class="py-5">
+    <div class="container">
+        <!-- Results Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h5 class="text-navy mb-1">Available Combos</h5>
+                <p class="text-muted mb-0">@Model.Count combo packages found</p>
+            </div>
+        </div>
+
+        <!-- Combos Grid -->
+        @if (Model.Any())
+        {
+            <div class="row g-4" id="combosContainer">
+                @foreach (var combo in Model)
+                {
+                    var actualOriginalPrice = combo.ComboItems.Sum(ci => ci.Furniture.Price * ci.Quantity);
+                    var actualDiscountedPrice = combo.ComboItems.Sum(ci => (ci.Furniture.Price - ci.ItemDiscountAmount) * ci.Quantity);
+                    var discountPercent = Math.Round(((actualOriginalPrice - actualDiscountedPrice) / actualOriginalPrice) * 100);
+                    <div class="col-lg-4 col-md-6 combo-item">
+                        <div class="product-card h-100">
+                            <div class="product-image">
+                                <img src="@combo.ImageUrl" alt="@combo.Name" class="img-fluid">
+                                <div class="product-overlay">
+                                    <a href="@Url.Action("Details", "Combo", new { id = combo.Id })"
+                                       class="btn btn-primary btn-sm">
+                                        <i class="fas fa-eye me-1"></i>View Details
+                                    </a>
+                                </div>
+                                <span class="badge bg-danger position-absolute top-0 start-0 m-2">
+                                    <i class="fas fa-tag me-1"></i>@discountPercent% OFF
+                                </span>
+                            </div>
+                            <div class="product-info p-3">
+                                <span class="badge bg-gold text-dark mb-2">
+                                    <i class="fas fa-box-open me-1"></i>@combo.ComboItems.Count Items
+                                </span>
+                                <h5 class="product-title">@combo.Name</h5>
+                                <p class="text-muted small mb-2">@combo.Description</p>
+
+                                <div class="combo-items-preview mb-2">
+                                    <small class="text-muted">
+                                        <i class="fas fa-couch me-1"></i>
+                                        @string.Join(", ", combo.ComboItems.Take(3).Select(ci => ci.Furniture.Name))
+                                        @if (combo.ComboItems.Count > 3)
+                                        {
+                                            <span>& more...</span>
+                                        }
+                                    </small>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="price-section">
+                                        <span class="text-muted text-decoration-line-through me-2">₹@actualOriginalPrice.ToString("N0")</span>
+                                        <span class="price fw-bold text-navy fs-5">₹@actualDiscountedPrice.ToString("N0")</span>
+                                    </div>
+                                    <span class="savings-badge text-success fw-semibold">
+                                        <i class="fas fa-piggy-bank me-1"></i>Save ₹@((actualOriginalPrice - actualDiscountedPrice).ToString("N0"))
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">No combos available</h4>
+                <p class="text-muted">Check back later for exciting combo offers!</p>
+                <a href="@Url.Action("Products", "Home")" class="btn btn-primary">
+                    <i class="fas fa-th-large me-2"></i>Browse Products
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Why Choose Combos Section -->
+<section class="py-4 bg-light-beige">
+    <div class="container">
+        <h4 class="text-navy text-center mb-4">Why Choose Our Combos?</h4>
+        <div class="row text-center">
+            <div class="col-md-3 mb-3">
+                <i class="fas fa-rupee-sign fa-2x text-gold mb-2"></i>
+                <h6 class="text-navy">Save Money</h6>
+                <small class="text-muted">Get up to 20% off on bundled items</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <i class="fas fa-palette fa-2x text-gold mb-2"></i>
+                <h6 class="text-navy">Curated Design</h6>
+                <small class="text-muted">Professionally matched furniture</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <i class="fas fa-truck fa-2x text-gold mb-2"></i>
+                <h6 class="text-navy">Free Delivery</h6>
+                <small class="text-muted">On all combo orders</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <i class="fas fa-tools fa-2x text-gold mb-2"></i>
+                <h6 class="text-navy">Free Assembly</h6>
+                <small class="text-muted">Professional installation included</small>
+            </div>
+        </div>
+    </div>
+</section>
